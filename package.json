@@ -1,0 +1,57 @@
+{
+  "author": "Zhang Aihong",
+  "build": {
+    "appId": "cc.nnlovecc.ssh-connector",
+    "copyright": "Copyright © 2026 Zhang Aihong",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "renderer/**/*",
+      "src/**/*",
+      "package.json",
+      "!node_modules/cpu-features/build/**/*",
+      "!node_modules/cpu-features/src/**/*",
+      "!node_modules/cpu-features/deps/**/*"
+    ],
+    "nsis": {
+      "allowToChangeInstallationDirectory": true,
+      "oneClick": false
+    },
+    "productName": "SSH 连接器",
+    "win": {
+      "target": [
+        {
+          "arch": [
+            "x64"
+          ],
+          "target": "portable"
+        }
+      ]
+    },
+    "npmRebuild": false
+  },
+  "dependencies": {
+    "@xterm/addon-fit": "^0.11.0",
+    "@xterm/xterm": "^6.0.0",
+    "ssh2": "^1.17.0"
+  },
+  "description": "现代风格的 Windows 桌面 SSH 客户端，支持多标签终端、SFTP 与加密云同步",
+  "devDependencies": {
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0"
+  },
+  "license": "MIT",
+  "main": "main.js",
+  "name": "ssh-connector",
+  "scripts": {
+    "build:win": "electron-builder --win portable --x64",
+    "build:win:dir": "electron-builder --win --x64 --dir",
+    "dev": "electron . --dev",
+    "pack": "electron-builder --dir",
+    "start": "electron ."
+  },
+  "version": "1.0.0"
+}

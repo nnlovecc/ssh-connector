@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SSH 连接器</title>
+<link rel="stylesheet" href="vendor/xterm.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="app">
+  <!-- 锁屏 / 主密码 -->
+  <div id="lock-screen" class="lock-screen hidden">
+    <div class="lock-card">
+      <div class="lock-logo">⌘</div>
+      <h1>SSH 连接器</h1>
+      <p class="lock-sub" id="lock-sub">输入主密码解锁保险库</p>
+      <input type="password" id="master-password" placeholder="主密码" autocomplete="off">
+      <input type="password" id="master-password2" placeholder="再次输入主密码（首次设置）" class="hidden" autocomplete="off">
+      <button id="unlock-btn" class="btn primary full">解锁</button>
+      <p class="lock-hint">主密码只存在你脑子里，忘了就打不开保险库里的账号和密码。</p>
+      <p class="lock-error" id="lock-error"></p>
+    </div>
+  </div>
+
+  <!-- 主界面 -->
+  <div id="main-view" class="main-view hidden">
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark">⌘</span> SSH 连接器</div>
+      <div class="top-actions">
+        <button id="sync-btn" class="btn ghost" title="云同步">⇅ 同步</button>
+        <button id="lock-btn" class="btn ghost" title="锁定保险库">🔒 锁定</button>
+      </div>
+    </header>
+    <div class="body">
+      <aside class="sidebar">
+        <div class="search-row">
+          <input id="search" placeholder="搜索主机…" autocomplete="off">
+          <button id="add-host-btn" class="btn primary">＋ 添加</button>
+        </div>
+        <div class="group-filter" id="group-filter"></div>
+        <div class="host-list" id="host-list"></div>
+        <div class="sidebar-foot" id="sidebar-foot"></div>
+      </aside>
+      <main class="content">
+        <div class="tabs" id="tabs">
+          <div class="tab welcome-tab active">欢迎</div>
+        </div>
+        <div class="panes" id="panes">
+          <div class="pane welcome-pane active" id="pane-welcome">
+            <h2>👋 欢迎使用 SSH 连接器</h2>
+            <p>在左侧添加一台主机，双击即可连接。支持密码和私钥两种登录方式。</p>
+            <ul>
+              <li>多标签终端：每个连接一个标签页，可同时连多台机器</li>
+              <li>SFTP：连接后在终端右上角打开文件浏览器，可上传 / 下载</li>
+              <li>云同步：右上角「同步」里配置 WebDAV 或自建服务器，账号密码先加密再上传</li>
+            </ul>
+          </div>
+        </div>
+        <div class="statusbar" id="statusbar">就绪</div>
+      </main>
+    </div>
+  </div>
+
+  <!-- 主机编辑弹窗 -->
+  <div id="host-modal" class="modal hidden">
+    <div class="modal-card">
+      <h3 id="host-modal-title">添加主机</h3>
+      <label>名称 <input id="f-name" placeholder="例如：甲骨文大阪"></label>
+      <label>分组 <input id="f-group" placeholder="例如：VPS / 家里（可留空）"></label>
+      <div class="row">
+        <label class="flex2">主机地址 <input id="f-host" placeholder="IP 或域名"></label>
+        <label>端口 <input id="f-port" type="number" value="22"></label>
+      </div>
+      <label>用户名 <input id="f-user" placeholder="root / ubuntu"></label>
+      <label>登录方式
+        <select id="f-auth">
+          <option value="password">密码</option>
+          <option value="key">私钥</option>
+        </select>
+      </label>
+      <label id="row-password">密码 <input id="f-password" type="password" placeholder="服务器密码（加密保存）"></label>
+      <div id="row-key" class="hidden">
+        <label>私钥文件
+          <span class="key-row"><input id="f-keypath" readonly placeholder="点击选择私钥文件"><button id="pick-key-btn" class="btn" type="button">选择…</button></span>
+        </label>
+        <label>私钥口令（可选） <input id="f-keypass" type="password" placeholder="没有口令可留空"></label>
+      </div>
+      <div class="modal-actions">
+        <button id="host-cancel" class="btn">取消</button>
+        <button id="host-save" class="btn primary">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 同步设置弹窗 -->
+  <div id="sync-modal" class="modal hidden">
+    <div class="modal-card">
+      <h3>云同步</h3>
+      <p class="modal-note">同步上传的是已加密的保险库文件，服务器 / 网盘看不到你的明文密码。同步是可选的，不配置就只存本地。</p>
+      <label>同步方式
+        <select id="s-backend">
+          <option value="none">不同步（仅本地）</option>
+          <option value="webdav">WebDAV（坚果云 / Nextcloud / 群晖等）</option>
+          <option value="custom">自建同步服务器</option>
+        </select>
+      </label>
+      <div id="s-webdav" class="hidden">
+        <label>WebDAV 地址 <input id="s-wd-url" placeholder="https://dav.jianguoyun.com/dav/ssh-connector"></label>
+        <label>账号 <input id="s-wd-user" placeholder="WebDAV 用户名"></label>
+        <label>密码 <input id="s-wd-pass" type="password" placeholder="WebDAV 密码 / 应用密码"></label>
+      </div>
+      <div id="s-custom" class="hidden">
+        <label>服务器地址 <input id="s-cu-url" placeholder="https://sync.example.com"></label>
+        <label>同步令牌 <input id="s-cu-token" type="password" placeholder="服务器上配置的 SYNC_TOKEN"></label>
+        <p class="modal-note">服务器部署方法见 sync-server/API.md（纯 Node，无依赖）。</p>
+      </div>
+      <p class="modal-note" id="s-last"></p>
+      <div class="modal-actions">
+        <button id="sync-pull-btn" class="btn">⬇ 从云端下载</button>
+        <button id="sync-push-btn" class="btn primary">⬆ 上传到云端</button>
+        <button id="sync-close" class="btn">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SFTP 抽屉 -->
+  <div id="sftp-panel" class="sftp-panel hidden">
+    <div class="sftp-head">
+      <strong>SFTP 文件</strong>
+      <span id="sftp-path">/</span>
+      <button id="sftp-upload-btn" class="btn small">⬆ 上传</button>
+      <button id="sftp-close-btn" class="btn small ghost">✕</button>
+    </div>
+    <div class="sftp-list" id="sftp-list"></div>
+  </div>
+</div>
+<script src="vendor/xterm.js"></script>
+<script src="vendor/addon-fit.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
